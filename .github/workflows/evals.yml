@@ -1,0 +1,113 @@
+# ============================================================
+# PromptPrivacy — Accuracy Evals
+# ============================================================
+# Runs the evals harness (evals/run_evals.py) against the live
+# Supabase data so scanner accuracy is measured on a schedule
+# instead of only ever being run by hand. Monthly + on-demand.
+# Training and opt-out answers are graded by a Claude judge
+# (claude-haiku-5-5, set in run_evals.py), a few cents a run.
+#
+# The run FAILS, and opens or updates an issue, in two different
+# cases that need different responses:
+#   - accuracy really fell below the floors in the env block. Before
+#     this it went green every month while scoring 17/40, which is the
+#     quiet-failure mode the scan workflow already refuses to allow.
+#   - the evals could not run: a failed judge call is unknown, not a
+#     wrong answer. On 1 Nov 2026 a Gemini 402 failed all 80 judge
+#     calls and issue #164 reported that as an accuracy collapse.
+#
+# SECRETS REQUIRED (GitHub → Settings → Secrets):
+#   SUPABASE_URL, SUPABASE_KEY, ANTHROPIC_API_KEY
+# ============================================================
+
+name: Accuracy Evals
+
+on:
+  schedule:
+    # 06:00 UTC on the 1st of each month
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # To open or update an issue when the evals fail.
+  issues: write
+
+jobs:
+  evals:
+    name: Run accuracy evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Accuracy floors, as counts out of the 40 cases in test_cases.yaml.
+      # Three under the offline measurement of 16 Oct 2026 (18 / 27 / 24, see
+      # evals/findings-2026-10.md) to allow for run-to-run noise. Raise them as
+      # accuracy improves; never lower them to make a run pass. Opus 5.5 with
+      # PROMPT_VERSION 3 measured 17 of 40 on scores offline in Nov 2026 (see
+      # evals/findings-2026-11-sonnet-tuning.md), so the score floor stays at 15.
+      EVALS_MIN_SCORE: '15'
+      EVALS_MIN_TRAINING: '24'
+      EVALS_MIN_OPT_OUT: '21'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run evals
+        run: >
+          python evals/run_evals.py
+          --min-score "$EVALS_MIN_SCORE"
+          --min-training "$EVALS_MIN_TRAINING"
+          --min-opt-out "$EVALS_MIN_OPT_OUT"
+
+      # continue-on-error: a full artifact quota is no reason to report healthy
+      # evals as failed. The alert below reads the summary straight from disk.
+      - name: Upload evals report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-report-${{ github.run_id }}
+          path: evals/results/
+          retention-days: 90
+
+      # cancelled() because a job that hits its timeout counts as cancelled, not
+      # failed. run_evals.py decides which of the two issues this opens.
+      - name: Open or update issue when evals fail
+        if: failure() || cancelled()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { latestSummary, reportJobFailure } = require('./.github/scripts/report-job-failure.cjs');
+            await reportJobFailure({
+              github,
+              context,
+              summary: latestSummary('evals/results', 'summary_'),
+              fallback: {
+                title: '⚠️ Accuracy evals could not run',
+                body: [
+                  'The accuracy evals ended before they wrote a summary, so this says nothing about accuracy.',
+                  '',
+                  'Common causes: bad secrets, Supabase down, a failed install, or the job hitting its time limit.',
+                ].join('\n'),
+              },
+            });

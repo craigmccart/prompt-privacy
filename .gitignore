@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+
+# Environment variables (NEVER commit these!)
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Supabase local
+supabase/.temp/
+
+# Test coverage
+coverage/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Python Backend
+backend/venv/
+backend/.venv/
+__pycache__/
+*.pyc
+*.pyo
+backend/logs/
+backend/.env
+
+# Claude Code local config (contains API tokens)
+.claude.json
+.claude/settings.local.json
+
+# Evals output (generated reports, not source-controlled)
+evals/results/
+
+# Internal working notes (eval findings, state summaries, scratch docs)
+docs/internal/

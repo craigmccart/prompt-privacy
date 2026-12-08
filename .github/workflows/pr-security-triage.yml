@@ -1,0 +1,66 @@
+name: PR & Security Triage
+
+on:
+  # Run every Monday and Friday at 9am UTC
+  schedule:
+    - cron: '0 9 * * 1'
+    - cron: '0 9 * * 5'
+
+  # Run when a PR is opened, updated, or re-opened
+  # pull_request_target runs with base-branch context so secrets are available,
+  # even for PRs from forks (e.g. Dependabot). The script always checks out
+  # main — it never executes code from the PR branch.
+  workflow_dispatch:  # allows manual runs from the Actions tab
+
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write       # needed to merge PRs
+  pull-requests: write  # needed to post PR comments
+  issues: write         # needed to create security tracking issues
+  # Lets the job's own token read Dependabot alerts, for the alert check on the
+  # scheduled run. Nothing else covers them: security-events is for code
+  # scanning alerts, which this job never asks for.
+  vulnerability-alerts: read
+
+jobs:
+  triage:
+    name: AI Triage
+    runs-on: ubuntu-latest
+
+    # Don't run bot-on-bot loops for actions triggered by github-actions itself,
+    # unless it's a scheduled run.
+    # For a pull request, run only when its author is trusted: the real
+    # Dependabot, or GitHub's OWNER, MEMBER or COLLABORATOR. Otherwise the job
+    # never starts and no secret is loaded. The script checks the same thing
+    # again (isTrustedAuthor), which also covers the scheduled walk over open PRs.
+    if: |
+      (github.actor != 'github-actions[bot]' ||
+       github.event_name == 'schedule') &&
+      (github.event_name != 'pull_request_target' ||
+       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association) ||
+       (github.event.pull_request.user.login == 'dependabot[bot]' &&
+        github.event.pull_request.user.type == 'Bot'))
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          # Always check out the default branch — never the PR branch.
+          # This prevents untrusted code from running in a privileged context.
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # No install step, on purpose: this job has write access and secrets, so
+      # the script calls the Claude API with Node's built-in fetch.
+      - name: Run triage script
+        env:
+          GITHUB_TOKEN:      ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PR_NUMBER:         ${{ github.event.pull_request.number }}
+        run: node .github/scripts/pr-security-triage.js

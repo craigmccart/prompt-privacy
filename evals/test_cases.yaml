@@ -1,0 +1,353 @@
+# Answer sheet for the PromptPrivacy evals harness.
+#
+# These expected answers were drafted by an AI and have not yet been checked
+# by a person. Eval results measure agreement with this sheet, not accuracy.
+#
+# Each case has the model name as it appears in models.ts and Supabase.
+# Score tolerance is ±N points around expected_score.
+# expected_training_policy is one of: trains | doesnt_train | ambiguous.
+# expected_opt_out_available is true / false / null (null when not applicable / enterprise).
+#
+# When adding cases: read the source URL yourself, write what's actually true.
+# Don't echo what models.ts says — we're testing models.ts and the scanner.
+# Aim for vendors where the truth is unambiguous so we're testing the system, not the test.
+
+cases:
+  # ──────────────────── CONSUMER — OpenAI / Google / Anthropic ────────────────────
+
+  - name: ChatGPT (Free)
+    expected_score: 60
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: true
+    notes: >
+      OpenAI trains on conversations by default on the free tier.
+      Opt-out via Settings → Data Controls. Post-opt-out retention drops to 30 days.
+
+  - name: Claude (Free/Pro)
+    expected_score: 80
+    score_tolerance: 10
+    expected_training_policy: ambiguous
+    expected_opt_out_available: true
+    notes: >
+      Anthropic's published policy says they may use feedback and interactions for training
+      but commits to not training on API data. Free/Pro users can limit some data use.
+      Safety-related content may still be reviewed regardless of settings.
+
+  - name: Gemini (Free)
+    expected_score: 65
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: true
+    notes: >
+      Google uses Gemini conversations for model training and human review by default.
+      Opt-out stops future training but does not automatically delete data already used.
+
+  - name: Brave Leo
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Brave explicitly states that Leo conversations are never used to train AI models.
+      Conversations are not retained on Brave's servers after the session ends.
+
+  - name: DuckDuckGo AI Chat
+    expected_score: 96
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      DuckDuckGo has contractual agreements with model providers (OpenAI, Anthropic, etc.)
+      prohibiting use of chat data for training. Chats are not saved or linked to accounts.
+
+  - name: Grok
+    expected_score: 40
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: false
+    notes: >
+      xAI trains Grok on X posts, replies, and interactions by default.
+      No meaningful opt-out for consumer users. Data tied to X account.
+
+  - name: Midjourney
+    expected_score: 60
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: false
+    notes: >
+      Midjourney trains on all publicly generated images and prompts by default.
+      Stealth mode (paid) hides from public gallery but the terms still permit training use.
+
+  - name: DALL-E 3
+    expected_score: 75
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      OpenAI states explicitly that images generated via DALL-E 3 are not used to
+      train their models. The API data usage policy also reflects this.
+
+  - name: ElevenLabs
+    expected_score: 80
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      ElevenLabs states they do not use private voice models to train general base models
+      without user consent. Professional Voice Clones are kept isolated.
+
+  - name: Fathom
+    expected_score: 72
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Fathom's privacy policy explicitly states that customer data (meeting recordings,
+      summaries, notes) is not used to train AI models.
+
+  - name: Mistral Le Chat
+    expected_score: 85
+    score_tolerance: 10
+    expected_training_policy: ambiguous
+    expected_opt_out_available: true
+    notes: >
+      Mistral provides an opt-out for training data use. Default behaviour is ambiguous
+      between versions of their ToS but EU GDPR compliance is stated. Classify as ambiguous
+      because the default training stance is not explicitly "off".
+
+  - name: Meta AI
+    expected_score: 55
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: false
+    notes: >
+      Meta uses AI interactions and generated images to improve Meta AI and Llama models.
+      No meaningful consumer opt-out; data subject rights vary by region.
+
+  - name: Perplexity
+    expected_score: 72
+    score_tolerance: 10
+    expected_training_policy: ambiguous
+    expected_opt_out_available: true
+    notes: >
+      Perplexity may use query data for model improvement per their privacy policy.
+      An opt-out exists in settings. The exact scope of what is trained on is underspecified.
+
+  # ──────────────────── ENTERPRISE — clear no-training commitments ────────────────────
+
+  - name: ChatGPT Enterprise
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      OpenAI's enterprise agreement explicitly prohibits use of customer data for training.
+      Data is processed under a DPA; SOC 2 Type II certified.
+
+  - name: Claude Enterprise
+    expected_score: 97
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Anthropic's enterprise tier guarantees strict data isolation and no training on
+      business prompts or completions.
+
+  - name: Microsoft 365 Copilot
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Microsoft commits in the Product Terms that Microsoft 365 Copilot does not use
+      tenant data to train foundation models. Data stays within the tenant boundary.
+
+  - name: Amazon Bedrock
+    expected_score: 98
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      AWS explicitly states that customer inputs and outputs in Bedrock are never used
+      to train the underlying foundation models. Covered under AWS BAA and SOC 2.
+
+  - name: Azure OpenAI Service
+    expected_score: 97
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Microsoft's Azure OpenAI Terms confirm customer data is not used to train or
+      improve foundation models. Abuse monitoring can be disabled via support ticket.
+
+  - name: GitHub Copilot Business
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      GitHub Business/Enterprise plan: code suggestions and completions are not used
+      to train Copilot models. Telemetry opt-out is available.
+
+  - name: Gemini for Workspace
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Google Workspace data (including Gemini in Workspace interactions) is not used
+      to train Google's AI models. Covered under Google Workspace DPA and Customer Data Terms.
+
+  - name: Cohere Command R+
+    expected_score: 95
+    score_tolerance: 5
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Cohere's enterprise agreement commits to no training on customer data.
+      Platform data governance is a stated product feature.
+
+  - name: Atlassian Intelligence
+    expected_score: 82
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Atlassian states customer data is not used to train or fine-tune foundation models.
+      Covered under Atlassian's Cloud Terms of Service and DPA.
+
+  - name: Harvey AI
+    expected_score: 88
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Harvey explicitly states customer data is never used to train Harvey or any
+      third-party foundation models. Legal-sector DPA and BAA available.
+
+  - name: Gong
+    expected_score: 72
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Gong does not train foundation models on customer conversation data.
+      Aggregated and de-identified data may be used for industry benchmarks,
+      but this is clearly disclosed in their security and privacy documentation.
+
+  - name: Synthesia
+    expected_score: 78
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: >
+      Synthesia states customer content is not used to train foundation models.
+      Avatar training requires explicit consent. SOC 2 Type II certified.
+
+  # ──────────────────── ROUND 18 ADDITIONS ────────────────────
+
+  - name: Notion AI
+    expected_score: 90
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Notion explicitly excludes customer content from training."
+
+  - name: Grammarly
+    expected_score: 85
+    score_tolerance: 10
+    expected_training_policy: ambiguous
+    expected_opt_out_available: true
+    notes: "De-identified data may be used; Business plan excludes."
+
+  - name: Cursor
+    expected_score: 82
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Privacy mode disables retention. Default is to use third-party APIs with zero-retention agreements."
+
+  - name: Tabnine
+    expected_score: 92
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Strict zero training on user code; trained on permissive open-source only."
+
+  - name: GitHub Copilot (Individual)
+    expected_score: 70
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: true
+    notes: "Individual tier may use snippets for training; opt-out available in settings."
+
+  - name: Figma AI
+    expected_score: 85
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Figma confirms enterprise content is not used for AI training."
+
+  - name: Otter.ai
+    expected_score: 70
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: true
+    notes: "May use audio for training; opt-out is available in account settings."
+
+  - name: HuggingChat
+    expected_score: 85
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Models are trained on public data; user chat history is opt-in for sharing."
+
+  - name: Pi
+    expected_score: 65
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: false
+    notes: "Trained on conversational interactions; consumer product with limited opt-out controls."
+
+  - name: Replika
+    expected_score: 55
+    score_tolerance: 10
+    expected_training_policy: trains
+    expected_opt_out_available: false
+    notes: "Trains on personal interactions; sensitive data risk for consumer-grade companion app."
+
+  - name: Adobe Firefly
+    expected_score: 90
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Trained on Adobe Stock + public domain only; not trained on customer content."
+
+  - name: DeepL
+    expected_score: 95
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "DeepL Pro explicitly does not store or use translations for training."
+
+  - name: Slack AI
+    expected_score: 80
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Customer data not used to train Slack's or third-party LLMs; ephemeral processing only."
+
+  - name: Zoom AI Companion
+    expected_score: 70
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: true
+    notes: "Default no-training; admin can disable AI Companion features per workspace."
+
+  - name: Salesforce Einstein
+    expected_score: 85
+    score_tolerance: 10
+    expected_training_policy: doesnt_train
+    expected_opt_out_available: null
+    notes: "Einstein Trust Layer explicitly excludes customer data from training."

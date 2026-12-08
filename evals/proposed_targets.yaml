@@ -1,0 +1,89 @@
+# Proposed scrape_targets changes, measured with:
+#   python evals/rescore.py --overrides evals/proposed_targets.yaml --out ...
+#
+# Each of these vendors was being scored from a document that does not govern
+# the product named. Enterprise tiers were read from the company's general or
+# website privacy policy, so a real quote from the wrong page gave the wrong
+# verdict (Methodology says business tiers are separate entries with separate
+# scores, which only works if they are read from their own terms).
+#
+# Every URL below was fetched with the scanner's own httpx scraper on
+# 2026-10-16 and contains an explicit statement about training on customer
+# data. supabase/migrations/20261016120000_product_specific_scrape_targets.sql
+# applies the same changes; once it is applied this file can be deleted.
+
+GitHub Copilot Business:
+  # Was the general GitHub Privacy Statement (consumer/website). The old Copilot
+  # Product Specific Terms were deprecated on 5 March 2026; this is their
+  # replacement and the current contract for Business and Enterprise.
+  url: https://github.com/customer-terms/github-generative-ai-services-terms
+  scrape_method: httpx
+  content_must_contain: Generative AI Services
+
+GitHub Copilot (Individual):
+  # Was the general GitHub Privacy Statement, which never mentions the Copilot
+  # training toggle. This page states the 24 April 2026 change (Free, Pro and
+  # Pro+ interactions used for training by default) and how to switch it off.
+  url: https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies
+  scrape_method: httpx
+  content_must_contain: model training
+
+Atlassian Intelligence:
+  # Was the general Atlassian privacy policy. Trust page for Rovo / AI features.
+  url: https://www.atlassian.com/trust/ai
+  scrape_method: httpx
+  content_must_contain: Rovo
+
+Adobe Firefly:
+  # Was the general Adobe privacy policy, which covers Creative Cloud content
+  # analysis (the scanner read that opt-out as a Firefly training opt-out).
+  # adobe.com/ai/overview/firefly/gen-ai-approach.html renders client-side and
+  # returns ~400 chars even through Playwright; this is the static fragment it
+  # loads. It is a CMS fragment path, so watch it for breakage.
+  url: https://www.adobe.com/cc-shared/fragments/ai-hub/overview/firefly/commitments-to-creators.plain.html
+  scrape_method: httpx
+  content_must_contain: Firefly
+
+Salesforce Einstein:
+  # Was salesforce.com/company/privacy (website and marketing data).
+  # The help.salesforce.com Trust Layer article is a JS shell (48 chars).
+  url: https://www.salesforce.com/artificial-intelligence/trusted-ai/
+  scrape_method: httpx
+  content_must_contain: Trust Layer
+
+Gong:
+  # Was the general Gong privacy policy (website visitors and marketing).
+  # The trust page carries specific commitments (3-year default retention,
+  # sub-processor list, encryption at rest) and rescored at 97 against a
+  # ground truth of 72. Check the ground truth before trusting either number.
+  url: https://www.gong.io/trust-center/
+  scrape_method: httpx
+  content_must_contain: Gong
+
+Synthesia:
+  # Was the general Synthesia privacy policy.
+  url: https://www.synthesia.io/ai-governance
+  scrape_method: httpx
+  content_must_contain: Synthesia
+
+Harvey AI:
+  # Was the website privacy policy.
+  url: https://www.harvey.ai/security
+  scrape_method: httpx
+  content_must_contain: Harvey
+
+Cohere Command R+:
+  # Was cohere.com/privacy (website). The data usage policy is the document
+  # that governs prompts and generations on the platform.
+  url: https://cohere.com/data-usage-policy
+  scrape_method: httpx
+  content_must_contain: Cohere
+
+# Considered and left out:
+#  - Claude Enterprise -> anthropic.com/legal/commercial-terms. It is the right
+#    contract for training, but in the 2026-10-16 rescore the model scored
+#    retention and encryption from the generic "Confidential Information"
+#    clauses (75, from 90). Revisit once a target can carry more than one URL.
+#  - DeepL, Figma AI: their rows are typed "consumer" but the ground truth
+#    describes the paid/enterprise tier. That is a scoping question for the
+#    ground truth, not a wrong URL.

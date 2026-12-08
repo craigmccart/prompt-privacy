@@ -1,0 +1,82 @@
+# ============================================================
+# PromptPrivacy — Scanner probe (manual)
+# ============================================================
+# PURPOSE: Answers "can the scanner read this page?" from a GitHub runner, the
+#          same kind of machine the weekly scan runs on, without a model call or
+#          a database. It prints, for each URL, the robots.txt verdict, which
+#          client fetched the page (httpx, or curl after a 403) or how it was
+#          refused, the status, how much text was extracted, the content hash
+#          the weekly scan would store, and whether an optional guard phrase is
+#          present. The extracted text is uploaded as an artifact for 3 days, so
+#          it can be compared with what another network was served.
+#
+# NO SECRETS: this job uses none and cannot reach Supabase or Claude.
+#
+# INPUT: one URL per line. Add a guard phrase after a tab or " | ", e.g.
+#          https://example.com/privacy | Example Inc
+#        The input reaches the script through an environment variable. It is
+#        never interpolated into a shell command.
+# ============================================================
+
+name: Scanner probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'URLs to check, one per line. Optional guard phrase after " | " (max 20 URLs).'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Can the scanner read these pages?
+    # Pinned like privacy-scan.yml, so the probe sees what the scan sees.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      # The input is passed as an environment variable, never pasted into this script.
+      - name: Probe the URLs
+        working-directory: backend
+        env:
+          PROBE_URLS: ${{ inputs.urls }}
+          PROBE_SAVE_DIR: ${{ runner.temp }}/probe-text
+        run: python check_target.py
+
+      # The text the scanner extracted from each page, so what GitHub's network
+      # was served can be compared line by line with another network's copy.
+      # It is the vendors' published policy text and nothing else. The file
+      # names are built from the probe's position and host only. Runs even when
+      # the probe step exits 1, which it does whenever one page is unreadable.
+      - name: Upload the text the scanner read
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-text-${{ github.run_id }}
+          path: ${{ runner.temp }}/probe-text/
+          retention-days: 3
+          if-no-files-found: ignore

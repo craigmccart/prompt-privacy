@@ -1,0 +1,33 @@
+# ============================================
+# PromptPrivacy Backend - Pinned Dependencies
+# ============================================
+# Security: All versions pinned to prevent
+# supply-chain attacks via dependency confusion.
+# Run: pip install -r requirements.txt
+# ============================================
+
+# --- Core ---
+supabase==2.27.3            # Supabase Python client (supports new sb_secret_ key format)
+anthropic==2.3.0            # Claude SDK, for policy scoring. The version the
+                            # Nov 2026 measurements ran on. Brings httpx2 with it.
+pydantic==2.12.5            # Strict validation. Pinning 2.11.7 once made the whole
+                            # requirements file unresolvable on a clean runner, so
+                            # check a clean install whenever this changes.
+python-dotenv==1.2.2        # Load .env files into os.environ
+loguru==0.7.3               # Beautiful structured logging
+requests==2.33.0            # HTTP client — kept for tenacity exception types (patched CVE-2024-47081)
+httpx==0.28.1               # Modern HTTP client used by the self-hosted scraper
+beautifulsoup4==4.13.3      # HTML parsing for cleanup before markdown conversion
+html2text==2025.4.15        # HTML → Markdown, so the model reads text, not markup
+lxml==6.1.0                 # Faster BeautifulSoup parser backend
+tenacity==9.1.2             # Retry logic with exponential backoff
+pyyaml>=6.0                 # YAML parsing for evals harness (test_cases.yaml)
+playwright==1.50.0          # Headless Chromium fallback for JS-rendered policy pages
+
+# --- Transitive Dependency Overrides (Security Patches) ---
+# These are pulled in by the above packages but need explicit
+# pinning to ensure patched versions are installed.
+urllib3>=2.6.3              # Fixes CVE-2025-50182, CVE-2025-66471, CVE-2026-21441
+protobuf>=5.29.6            # Fixes CVE-2025-4565, CVE-2026-0994
+pyasn1>=0.6.2               # Fixes CVE-2026-23490
+h11>=0.16.0                 # Fixes CVE-2025-43859 (HTTP Request Smuggling)

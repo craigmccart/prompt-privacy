@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- SEO Meta Tags -->
+  <title>PromptPrivacy | Free AI Privacy Database & Transparency Platform</title>
+  <meta name="description"
+    content="Free, dated privacy assessments of 90+ AI tools: training use, retention, opt-outs and sharing, each linked to the vendor's own policy." />
+  <meta name="keywords"
+    content="AI privacy, AI transparency, model directory, EU AI Act, GDPR, AI governance, privacy assessment, GenAI compliance, AI monitoring" />
+  <meta name="author" content="PromptPrivacy" />
+  <meta name="google-site-verification" content="_NR7yFurFcTL5Hde2ay4PkRJIqJi_IDL1BHD77cFXGA" />
+
+  <!-- Open Graph / Social Media -->
+  <meta property="og:title" content="PromptPrivacy | Free AI Privacy Database & Transparency Platform" />
+  <meta property="og:description"
+    content="A free directory of AI privacy policies. Understand what happens to your data before you hit send, across 90+ AI tools." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://prompt-privacy.vercel.app/" />
+  <meta property="og:image" content="https://prompt-privacy.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="2102" />
+  <meta property="og:image:height" content="1105" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PromptPrivacy | Free AI Privacy Database & Transparency Platform" />
+  <meta name="twitter:description" content="Defensible, dated privacy assessments of 90+ AI tools, rescanned weekly where the vendor lets us read the policy. Built for the person who has to sign off on vendor risk." />
+  <meta name="twitter:image" content="https://prompt-privacy.vercel.app/og-image.png" />
+
+  <!-- Fonts are self-hosted via @fontsource (imported in src/main.tsx) and, for
+       Cabinet Grotesk, via @font-face in src/index.css, so no third-party font CDN
+       is called and the CSP needs no external font origins. Preload the display
+       weight that paints the hero headline. -->
+  <link rel="preload" href="/fonts/CabinetGrotesk-Extrabold.woff2" as="font" type="font/woff2" crossorigin />
+
+  <!-- Theme. Light is the default and needs nothing here. A visitor who chose
+       dark with the header switch has pp-theme = dark in local storage
+       (src/lib/theme.ts); apply it before anything paints so they never see a
+       light flash. Inline on purpose: a separate file would arrive too late.
+       The prerendered model pages are built from this file, so they get it too. -->
+  <script>
+    try {
+      if (localStorage.getItem('pp-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (e) { /* storage blocked: stay light */ }
+  </script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

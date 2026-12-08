@@ -1,0 +1,40 @@
+# Candidate B: candidate A, plus two clarifications prompted by reading its answers.
+#
+# 1. Partial is not silence. Under A, Sonnet started treating a text that says
+#    something partial as silent: it scored sharing 50 "treated as silent" where the
+#    page says conversations are anonymised and go to third-party models. The evidence
+#    rule only ever meant a text that does not address the criterion at all.
+#
+# 2. "Appropriate to this offering". The tier line already says this. Sonnet read its
+#    examples as a checklist, marking consumer products down for having no DPA or admin
+#    console, which no consumer product would have.
+#
+# Could the Methodology page say these? Yes: "A criterion only counts as not addressed
+# when the text says nothing about it" and "Tier asks whether the protections suit this
+# kind of product". Neither sets a direction or a number. A consumer product that gives
+# its users few protections still scores low on tier.
+edits:
+  - why: State what a level means, so a text that meets a description is scored at that level.
+    find: "EVIDENCE IS MANDATORY — read this carefully, it decides whether your answer counts."
+    replace: |-
+      HOW TO USE THE LEVELS: each level above describes a standard. When the text meets
+      a level's description, give that level's score. A level is not a ceiling to
+      discount from, so do not take points off for:
+        - something the level's description does not ask for;
+        - a doubt the text does not raise (for example, treating the words "by default"
+          as uncertainty when the text says the data is not used);
+        - the text being shorter or less detailed than you would like, if it still says
+          what the description asks for.
+      Use a score between two levels only when the text meets part of a description, and
+      say in the rationale which part is missing. A text that addresses a criterion only
+      in part has not been silent about it: score what it does say, with a quote.
+
+      EVIDENCE IS MANDATORY — read this carefully, it decides whether your answer counts.
+  - why: The tier line asks what suits this offering. Its examples are not a checklist for every product.
+    find: |-
+      controls, DPA, admin management).
+    replace: |-
+      controls, DPA, admin management). Judge against what this kind of
+                     offering needs: the examples apply to business products, and a
+                     consumer product is not marked down for lacking them. Score the
+                     protections it gives its own users.

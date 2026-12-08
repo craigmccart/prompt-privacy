@@ -1,0 +1,212 @@
+# ============================================================
+# PromptPrivacy — Weekly Privacy Policy Scanner
+# ============================================================
+# PURPOSE: Runs the Python microservice every Sunday at midnight
+#          to scrape, analyse, and update 67+ AI model privacy
+#          policies in the Supabase database.
+#
+# SECRETS REQUIRED (set in GitHub → Settings → Secrets):
+#   SUPABASE_URL        - Your Supabase project URL
+#   SUPABASE_KEY        - Your Supabase secret (service role) key
+#   ANTHROPIC_API_KEY   - Claude API key, from the PromptPrivacy Prod workspace
+#                         in the Claude Console (it has its own spend limit)
+#
+# Note: FIRECRAWL_API_KEY is no longer required (removed 2026-04-29).
+# Privacy pages are now scraped directly via httpx + BeautifulSoup.
+# ============================================================
+
+name: Weekly Privacy Scan
+
+# ─── TRIGGER ─────────────────────────────────────────────────
+# This section defines WHEN the workflow runs.
+#
+# "schedule" uses cron syntax to run automatically.
+# "workflow_dispatch" lets you manually trigger it from the
+# GitHub UI (Actions tab → Run workflow button).
+on:
+  schedule:
+    # Runs weekly — every Sunday at midnight GMT
+    # ┌─── Minute (0)
+    # │ ┌─── Hour (0 = midnight)
+    # │ │ ┌─── Day of month (any)
+    # │ │ │  ┌─── Month (any)
+    # │ │ │  │ ┌─── Day of week (0 = Sunday)
+    # │ │ │  │ │
+    - cron: '0 0 * * 0'
+
+  # This allows you to manually run the scan from GitHub's UI
+  workflow_dispatch:
+
+# ─── PERMISSIONS ─────────────────────────────────────────────
+# Principle of Least Privilege: read the repo code, and open an
+# issue if the scan fails (so a broken scan can't look healthy).
+permissions:
+  contents: read
+  issues: write
+
+# Never let two scans run at once. A manual run overlapping the Sunday cron
+# would have both processes upserting the same rows and racing on the
+# policy_versions history.
+concurrency:
+  group: privacy-scan
+  cancel-in-progress: false
+
+# ─── JOB DEFINITION ─────────────────────────────────────────
+# A "job" is a set of steps that run on a fresh virtual machine.
+# GitHub spins up this machine, runs the steps, then destroys it.
+# Nothing persists between runs (stateless).
+jobs:
+  scan:
+    name: Scan Privacy Policies
+    # Pinned, not ubuntu-latest. On 10 Nov 2026 ubuntu-latest moved to 26.04,
+    # which Playwright 1.50 (pinned in backend/requirements.txt) does not
+    # support, so the scan died at "Install Playwright browser" before reading
+    # a single policy. Move this and the Playwright pin together, on purpose.
+    runs-on: ubuntu-24.04    # Use a fresh Ubuntu Linux machine
+    # A steady-state scan where most policies are unchanged takes 5 to 50 minutes.
+    # A cold one, where every vendor needs a fresh two-pass analysis, takes about
+    # three hours: on 25 Oct 2026, the re-read after PROMPT_VERSION went to 2, the
+    # old 90-minute limit killed it at vendor 41/93 after 39 upserts in 88 minutes,
+    # about 2.3 minutes each, and there are 79 vendors to read.
+    #
+    # Three limits, each giving the next layer a chance to report:
+    #   SCAN_TIME_BUDGET_MINUTES  210  main.py stops starting vendors and says who was missed
+    #   step timeout-minutes      225  catches one vendor hanging
+    #   job timeout-minutes       240  catches setup hanging, and leaves time for the alert
+    #
+    # A cut-short scan loses nothing it finished: each vendor is written as it
+    # completes, and next week's hash gate skips the ones already done.
+    #
+    # The three-hour figure was measured on Gemini Flash. The first scan on
+    # Claude Opus re-reads every vendor (PROMPT_VERSION 3) and its speed per
+    # vendor has not been measured, so it may stop at the budget and need running
+    # again from the Actions tab to finish. That is the budget working as meant.
+    timeout-minutes: 240
+
+    # ─── ENVIRONMENT VARIABLES ─────────────────────────────
+    # These map GitHub Secrets into environment variables that
+    # main.py reads via python-dotenv / os.getenv().
+    #
+    # HOW SECRETS WORK:
+    # GitHub encrypts these values using libsodium (public-key
+    # cryptography). They are:
+    #   ✅ Encrypted at rest in GitHub's database
+    #   ✅ Only decrypted inside the runner VM during execution
+    #   ✅ Automatically masked in all log output (shown as ***)
+    #   ✅ Never exposed in pull requests from forks
+    #   ✅ Not accessible via the GitHub API
+    #   ✅ Rotatable at any time without changing code
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      REQUEST_DELAY_SECONDS: '5'
+      MAX_CONTENT_LENGTH: '60000'
+      SCORING_MODEL: 'claude-opus-5-5'
+      SCAN_TIME_BUDGET_MINUTES: '210'
+
+    steps:
+      # ─── Step 1: Check out the repository code ───────────
+      # This downloads your repo into the runner VM so we can
+      # access backend/main.py and backend/requirements.txt.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ─── Step 2: Set up Python ───────────────────────────
+      # Installs the exact Python version we need.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # ─── Step 3: Cache pip dependencies ──────────────────
+      # Caching means we don't re-download all packages every
+      # week. This makes subsequent runs much faster (~30s vs
+      # ~2min for install).
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      # ─── Step 4: Install dependencies ────────────────────
+      # Installs the exact pinned versions from requirements.txt.
+      - name: Install dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt pytest
+
+      # ─── Step 5: Install Playwright browser ──────────────────
+      # Installs the Chromium binary used by the playwright fallback
+      # for JS-rendered policy pages (scrape_method = 'playwright').
+      # --with-deps also installs required Ubuntu system libraries.
+      - name: Install Playwright browser
+        working-directory: backend
+        run: playwright install chromium --with-deps
+
+      # ─── Step 6: Prove the verification gates still work ─
+      # These gates decide whether a Claude score is allowed to be published.
+      # If they've been weakened or broken, we want to know BEFORE writing 70
+      # models' worth of unverified scores to a live database, not after.
+      - name: Verify anti-hallucination gates
+        working-directory: backend
+        run: python -m pytest test_verification.py test_documents.py test_scoring.py test_robots.py test_fetch.py -q
+
+      # ─── Step 7: Run the scanner ─────────────────────────
+      # This is the actual scan execution. main.py will:
+      #   1. Connect to Supabase
+      #   2. Fetch scrape targets
+      #   3. Scrape privacy policies via httpx + BeautifulSoup
+      #   4. Analyse with Claude Opus 5.5
+      #   5. Validate the shape with Pydantic
+      #   6. Verify each score against a quote from the source text
+      #   7. Upsert only the scores that survived verification
+      - name: Run privacy scan
+        working-directory: backend
+        timeout-minutes: 225
+        run: python main.py
+
+      # ─── Step 8: Upload logs as artifact ─────────────────
+      # Saves the scan logs so you can download and review
+      # them later from the Actions tab. Kept for 14 days.
+      #
+      # continue-on-error: a full artifact quota, as on 25 Oct 2026, is no reason
+      # to report a healthy scan as failed. The alert below doesn't need this file.
+      - name: Upload scan logs
+        if: always()    # Upload logs even if the scan fails
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-logs-${{ github.run_id }}
+          path: backend/logs/
+          retention-days: 14
+
+      # ─── Step 9: Alert on failure ────────────────────────
+      # main.py exits non-zero whenever backend/run_health.py says the run was not
+      # healthy. If that (or any earlier step) fails, open or update a GitHub issue
+      # so a broken scan can never sit silently looking healthy.
+      #
+      # cancelled() matters: a job that hits its timeout counts as cancelled, not
+      # failed, so failure() alone stayed quiet on 25 Oct 2026. A hand-cancelled
+      # run raises an issue too, which is a fair price for never missing a timeout.
+      - name: Open or update issue on scan failure
+        if: failure() || cancelled()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { latestSummary, reportJobFailure } = require('./.github/scripts/report-job-failure.cjs');
+            await reportJobFailure({
+              github,
+              context,
+              summary: latestSummary('backend/logs', 'scan_summary'),
+              fallback: {
+                title: '🚨 Weekly privacy scan failed',
+                body: [
+                  'The privacy scan ended before it wrote a summary, so it never reached the first vendor.',
+                  'The site may now be serving stale data.',
+                  '',
+                  'Common causes: Supabase project paused/unreachable, bad secrets, a failed install, or the verification gate tests failing.',
+                ].join('\n'),
+              },
+            });

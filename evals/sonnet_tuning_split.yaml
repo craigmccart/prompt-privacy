@@ -1,0 +1,39 @@
+# Written by evals/tuning_split.py. Do not edit by hand: test_tuning_split.py
+# pins this file to the rule. See evals/sonnet_tuning_plan.md.
+tuning:
+- Adobe Firefly
+- Azure OpenAI Service
+- Brave Leo
+- Claude Enterprise
+- Cursor
+- DuckDuckGo AI Chat
+- Fathom
+- Figma AI
+- Gemini for Workspace
+- Grammarly
+- Meta AI
+- Midjourney
+- Mistral Le Chat
+- Notion AI
+- Otter.ai
+- Replika
+- Salesforce Einstein
+- Slack AI
+- Synthesia
+- Tabnine
+- Zoom AI Companion
+held_back:
+- Amazon Bedrock
+- Atlassian Intelligence
+- Claude (Free/Pro)
+- Cohere Command R+
+- DeepL
+- ElevenLabs
+- Gemini (Free)
+- GitHub Copilot (Individual)
+- GitHub Copilot Business
+- Gong
+- Harvey AI
+- HuggingChat
+- Microsoft 365 Copilot
+- Pi

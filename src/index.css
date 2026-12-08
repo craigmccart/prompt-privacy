@@ -1,0 +1,459 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Display face, self-hosted from Fontshare (ITF Free Font License). */
+  @font-face {
+    font-family: 'Cabinet Grotesk';
+    src: url('/fonts/CabinetGrotesk-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cabinet Grotesk';
+    src: url('/fonts/CabinetGrotesk-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Cabinet Grotesk';
+    src: url('/fonts/CabinetGrotesk-Extrabold.woff2') format('woff2');
+    font-weight: 800;
+    font-display: swap;
+  }
+
+  /* Two themes, one set of token names. Light is the default: every visitor
+     gets it, whatever their system setting, unless they switch to dark with
+     the header control (src/lib/theme.ts), which sets data-theme="dark".
+     Run `node scripts/check-contrast.mjs` before changing either ramp. */
+
+  /* Light. Cool paper, hue ~196, never pure white. The page is the off-white
+     desk (94%); cards are the paper on it (98%). Near-whites leave little room
+     for tone (cards sit 1.09:1 off the page, against 1.27:1 in dark), so the
+     hairline border carries the edge: 1.52:1 against the card here, 1.33:1 in
+     dark. No shadows, no glows. */
+  :root {
+    --bg: 196 20% 94%;
+    --surface: 196 20% 95.5%;
+    --surface-raised: 196 24% 98%;
+    /* In dark, "bright" is the lightest tile. On paper there is no lighter
+       tone left, so the tile (avatar squares, menu hover) goes darker. */
+    --surface-bright: 196 16% 90%;
+    /* The far end of the ramp from the text, in both themes: header, input
+       wells and the text on teal buttons and solid score pills. */
+    --surface-dim: 196 30% 99%;
+    --fg: 198 28% 13%;
+    --fg-muted: 196 12% 34%;
+    --border: 196 14% 80%;
+    --border-strong: 196 12% 64%;
+
+    /* One accent - deep teal, interaction only. Same hue as dark, but the dark
+       42% teal is only 2.46:1 on this page. 25% clears 4.5:1 as link text and
+       as a button behind near-white text. Hover goes darker here. */
+    --accent: 178 70% 25%;
+    --accent-hover: 178 72% 20%;
+
+    /* Semantic scores - visibly distinct from the accent. They are text as
+       well as fills, so on paper they are ink weights. */
+    --good: 140 62% 25%;
+    --warning: 34 92% 28%;
+    /* 40%, not 41%: a danger badge on a hovered directory row was 4.46:1. */
+    --danger: 4 72% 40%;
+
+    /* Logo caret: a touch brighter than the accent so it reads at 2px wide. */
+    --logo-caret: 178 66% 32%;
+    /* Dialog backdrop (.scrim), with its own alpha: ink at 45% dims the page. */
+    --scrim: 198 28% 13% / 0.45;
+    /* Track behind the thin score meter: 1.37:1 against a card in both themes. */
+    --meter-track: 196 16% 84%;
+    /* Compliance Checker framework tags: muted categorical hues, used as tag
+       text on an 8% tint of themselves. GDPR uses the accent. */
+    --fw-ukgdpr: 203 42% 34%;
+    --fw-hipaa: 206 12% 36%;
+    --fw-euaiact: 77 35% 27%;
+  }
+
+  /* Dark. Cool graphite ramp (hue ~196), never pure black. Lifted from a 7%
+     base in October 2026: at 7% cards sat only 1.14:1 off the page, so the
+     layout read as one black slab, and 90% text on it glared. 11% base with
+     18% cards gives 1.27:1 separation; text eased to 87% (still 12.7:1). */
+  :root[data-theme='dark'] {
+    --bg: 196 16% 11%;
+    --surface: 196 15% 13.5%;
+    --surface-raised: 195 14% 18%;
+    --surface-bright: 194 13% 22%;
+    --surface-dim: 197 20% 8%;
+    --fg: 190 14% 87%;
+    --fg-muted: 192 10% 67%;
+    --border: 192 12% 25%;
+    --border-strong: 192 12% 33%;
+
+    --accent: 178 60% 42%;
+    --accent-hover: 178 62% 48%;
+
+    /* Good and danger were lightened with the October lift so badge text
+       clears 4.5:1 on the 11% base (it would drop to 4.30:1 otherwise). */
+    --good: 140 50% 55%;
+    --warning: 38 90% 55%;
+    /* 70%, not 56%. At 56% the score badge rendered 4.14:1 against its own
+       12%-alpha background, under the 4.5:1 AA floor for 12px text, so the
+       lowest scores, the ones that function as the warning, were the hardest
+       to read. On the lifted base, 70% measures 5.32:1 and is still red. */
+    --danger: 4 76% 70%;
+
+    --logo-caret: 178 60% 46%;
+    /* The header tone at 70%, as the dialogs had before the token existed. */
+    --scrim: 197 20% 8% / 0.7;
+    --meter-track: 197 20% 8%;
+    /* The same colours the tags had as fixed hex (#5b8fb0, #7d8a94, #8f9d6b).
+       They are under 4.5:1 on their tints here: see the add-light-theme
+       design notes. */
+    --fw-ukgdpr: 203.3 35% 52.4%;
+    --fw-hipaa: 206.1 9.7% 53.5%;
+    --fw-euaiact: 76.8 20.3% 51.8%;
+  }
+
+  body {
+    background: hsl(var(--bg));
+    color: hsl(var(--fg));
+    font-family: 'Schibsted Grotesk Variable', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+    min-height: 100vh;
+    /* Faint dot-grid texture on the base - atmosphere, not decoration. */
+    background-image: radial-gradient(hsl(var(--fg) / 0.02) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.28);
+    color: hsl(var(--fg));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Card - hairline border, tonal surface, no glow, no shadow */
+  .card {
+    background: hsl(var(--surface-raised));
+    border: 1px solid hsl(var(--border));
+    @apply rounded-xl transition-colors duration-200;
+  }
+
+  .card:hover {
+    border-color: hsl(var(--border-strong));
+  }
+
+  /* Button system */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg text-sm;
+  }
+
+  .btn-primary {
+    @apply btn px-5 py-2.5;
+    background: hsl(var(--accent));
+    color: hsl(var(--surface-dim));
+  }
+
+  .btn-primary:hover {
+    background: hsl(var(--accent-hover));
+  }
+
+  .btn-secondary {
+    @apply btn px-5 py-2.5 bg-transparent text-foreground;
+    border: 1px solid hsl(var(--border-strong));
+  }
+
+  .btn-secondary:hover {
+    border-color: hsl(var(--accent));
+    color: hsl(var(--accent));
+  }
+
+  .btn-ghost {
+    @apply btn px-3 py-2 text-foreground-muted hover:text-foreground;
+  }
+
+  .btn-ghost:hover {
+    background: hsl(var(--fg) / 0.05);
+  }
+
+  /* Input system - solid surface, hairline border, no glassmorphism */
+  .input {
+    @apply w-full px-4 py-2.5 rounded-lg text-foreground text-sm transition-colors duration-200;
+    background: hsl(var(--surface-dim) / 0.6);
+    border: 1px solid hsl(var(--border));
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: hsl(var(--accent));
+    box-shadow: 0 0 0 3px hsl(var(--accent) / 0.18);
+  }
+
+  .input::placeholder {
+    color: hsl(var(--fg-muted));
+  }
+
+  .select {
+    @apply input appearance-none cursor-pointer;
+  }
+
+  /* Score badges - semantic, mono digits.
+     The tint is mixed into Surface dim, not laid see-through over whatever is
+     behind the badge. A see-through tint takes on the surface under it: in
+     dark it came out lighter over a card (18%) than over the page (11%), and
+     danger text dropped to 4.21:1 on cards. Mixed like this a badge is opaque,
+     one colour wherever it sits, so one ratio holds on the page, on a card and
+     on a hovered row. Surface dim is the far end of the ramp from the text in
+     both themes, so it is the base that leaves the text the most room.
+     Light: good 5.66, warning 5.36, danger 5.39. Dark: 6.85, 7.36, 5.82.
+     The first background line is for browsers without color-mix(). */
+  .score-good {
+    @apply text-score-good font-mono font-semibold;
+    background: hsl(var(--good) / 0.12);
+    background: color-mix(in srgb, hsl(var(--good)) 12%, hsl(var(--surface-dim)));
+  }
+
+  .score-warning {
+    @apply text-score-warning font-mono font-semibold;
+    background: hsl(var(--warning) / 0.12);
+    background: color-mix(in srgb, hsl(var(--warning)) 12%, hsl(var(--surface-dim)));
+  }
+
+  .score-danger {
+    @apply text-score-danger font-mono font-semibold;
+    background: hsl(var(--danger) / 0.12);
+    background: color-mix(in srgb, hsl(var(--danger)) 12%, hsl(var(--surface-dim)));
+  }
+
+  /* Tag tints - the background for word tags (Critical, Priority, high and so
+     on). Mixed into Surface dim for the same reason as the score badges, at
+     10%. Pair each with its own text colour. Lowest pair is text-accent on
+     tint-accent: 5.25:1 in light, 5.68:1 in dark. Laid see-through over a
+     dark card, danger was 4.35 and teal 4.09. */
+  .tint-good {
+    background: hsl(var(--good) / 0.1);
+    background: color-mix(in srgb, hsl(var(--good)) 10%, hsl(var(--surface-dim)));
+  }
+
+  .tint-warning {
+    background: hsl(var(--warning) / 0.1);
+    background: color-mix(in srgb, hsl(var(--warning)) 10%, hsl(var(--surface-dim)));
+  }
+
+  .tint-danger {
+    background: hsl(var(--danger) / 0.1);
+    background: color-mix(in srgb, hsl(var(--danger)) 10%, hsl(var(--surface-dim)));
+  }
+
+  .tint-accent {
+    background: hsl(var(--accent) / 0.1);
+    background: color-mix(in srgb, hsl(var(--accent)) 10%, hsl(var(--surface-dim)));
+  }
+
+  /* A tag whose text and tint come from one token, named on the element as
+     --tag-colour. Used by the Compliance Checker framework tags, at the 8.24%
+     they have always had. Lowest pair is HIPAA in dark, 4.67:1. */
+  .tint-own {
+    color: hsl(var(--tag-colour));
+    background: hsl(var(--tag-colour) / 0.0824);
+    background: color-mix(in srgb, hsl(var(--tag-colour)) 8.24%, hsl(var(--surface-dim)));
+  }
+
+  /* Dialog backdrop and the thin score meter's track. Each has its own token
+     because no surface tone does the job in both themes. */
+  .scrim {
+    background: hsl(var(--scrim));
+  }
+
+  .meter-track {
+    background: hsl(var(--meter-track));
+  }
+
+  /* Progress / score bar */
+  .progress-bar {
+    @apply w-full h-1.5 overflow-hidden rounded-full;
+    background: hsl(var(--fg) / 0.08);
+  }
+
+  .progress-bar-fill {
+    @apply h-full rounded-full;
+    background: hsl(var(--accent));
+  }
+
+  /* Section label - mono eyebrow prefixed with a static redaction tick */
+  .section-label {
+    @apply inline-flex items-center text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-foreground-muted;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  .section-label::before {
+    content: '';
+    display: inline-block;
+    width: 1.1em;
+    height: 0.5em;
+    margin-right: 0.55em;
+    border-radius: 1px;
+    background: hsl(var(--fg) / 0.8);
+  }
+}
+
+@layer utilities {
+  /* Data table */
+  .data-table {
+    @apply w-full text-sm text-left;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-xs font-medium uppercase tracking-wider text-foreground-muted;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .data-table td {
+    @apply px-4 py-3;
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+  }
+
+  .data-table tbody tr:hover {
+    background: hsl(var(--fg) / 0.03);
+  }
+
+  /* Redaction tick - static list marker / inline mark */
+  .redact-tick::before {
+    content: '';
+    display: inline-block;
+    width: 1.05em;
+    height: 0.5em;
+    margin-right: 0.6em;
+    border-radius: 1px;
+    background: hsl(var(--fg) / 0.7);
+    vertical-align: middle;
+  }
+}
+
+/* ---- Signature: redaction reveal ----
+   Key values sit under a solid censor bar that wipes away when revealed.
+   The text always stays in the DOM (the bar is an ::after overlay) so it is
+   SEO-safe and reduced-motion just drops the bar. */
+.redact-reveal {
+  position: relative;
+  display: inline-block;
+}
+
+.redact-reveal::after {
+  content: '';
+  position: absolute;
+  inset: 0.08em -0.12em;
+  background: hsl(var(--fg) / 0.92);
+  border-radius: 2px;
+  transform-origin: right;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.redact-reveal--accent::after {
+  background: hsl(var(--accent) / 0.9);
+}
+
+.redact-reveal.is-revealed::after {
+  transform: scaleX(0);
+}
+
+/* ---- Entrance stagger ---- */
+.stagger-children > * {
+  opacity: 0;
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.04s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.10s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.16s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.22s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.28s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.34s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.40s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.46s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Score / meter bar fill ---- */
+.bar-fill {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bar-fill.is-revealed {
+  transform: scaleX(var(--fill, 1));
+}
+
+/* ---- Caret blink (logo + hero prompt box) ---- */
+@keyframes caret-blink {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.caret-blink {
+  animation: caret-blink 1.2s steps(1) infinite;
+}
+
+/* Skeleton loading shimmer */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, hsl(var(--surface-raised)) 25%, hsl(var(--fg) / 0.05) 50%, hsl(var(--surface-raised)) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+/* Fade in for transitions (modals, mobile menu, results) */
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Live monitoring dot */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.pulse-indicator {
+  @apply w-2 h-2 rounded-full;
+  background: hsl(var(--accent));
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Respect users who ask for less motion (dyspraxia, nystagmus, vestibular).
+   Redaction bars and bar-fills snap to their revealed state so no value is
+   ever hidden. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .redact-reveal::after { display: none; }
+  .bar-fill { transform: scaleX(var(--fill, 1)); }
+  .stagger-children > * { opacity: 1; }
+}

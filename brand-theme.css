@@ -1,0 +1,129 @@
+/* PromptPrivacy brand theme reference.
+   This is the portable token contract. src/index.css mirrors these values as
+   the live theme; this file documents them in one place. Not imported by the app.
+
+   Two themes, one set of token names. Light is the default (:root). Dark is
+   the same tokens under :root[data-theme='dark']. */
+
+:root {
+  /* Neutrals - cool paper, hue ~196, never pure white */
+  --bg: 196 20% 94%;
+  --surface: 196 20% 95.5%;
+  --surface-raised: 196 24% 98%;
+  --surface-bright: 196 16% 90%;
+  --surface-dim: 196 30% 99%;
+  --fg: 198 28% 13%;
+  --fg-muted: 196 12% 34%;
+  --border: 196 14% 80%;
+  --border-strong: 196 12% 64%;
+
+  /* One accent - deep teal, interaction only */
+  --accent: 178 70% 25%;
+  --accent-hover: 178 72% 20%;
+
+  /* Semantic scores - visibly distinct from the accent */
+  --good: 140 62% 25%;
+  --warning: 34 92% 28%;
+  --danger: 4 72% 40%;
+
+  /* Small tokens: jobs no surface tone does in both themes */
+  --logo-caret: 178 66% 32%;
+  --scrim: 198 28% 13% / 0.45;
+  --meter-track: 196 16% 84%;
+  --fw-ukgdpr: 203 42% 34%;
+  --fw-hipaa: 206 12% 36%;
+  --fw-euaiact: 77 35% 27%;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+}
+
+:root[data-theme='dark'] {
+  /* Neutrals - cool graphite ramp, hue ~196, never pure black */
+  --bg: 196 16% 11%;
+  --surface: 196 15% 13.5%;
+  --surface-raised: 195 14% 18%;
+  --surface-bright: 194 13% 22%;
+  --surface-dim: 197 20% 8%;
+  --fg: 190 14% 87%;
+  --fg-muted: 192 10% 67%;
+  --border: 192 12% 25%;
+  --border-strong: 192 12% 33%;
+
+  --accent: 178 60% 42%;
+  --accent-hover: 178 62% 48%;
+
+  --good: 140 50% 55%;
+  --warning: 38 90% 55%;
+  --danger: 4 76% 70%;
+
+  --logo-caret: 178 60% 46%;
+  --scrim: 197 20% 8% / 0.7;
+  --meter-track: 197 20% 8%;
+  --fw-ukgdpr: 203.3 35% 52.4%;
+  --fw-hipaa: 206.1 9.7% 53.5%;
+  --fw-euaiact: 76.8 20.3% 51.8%;
+}
+
+/* Display face, self-hosted from Fontshare (ITF FFL). */
+@font-face {
+  font-family: 'Cabinet Grotesk';
+  src: url('/fonts/CabinetGrotesk-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cabinet Grotesk';
+  src: url('/fonts/CabinetGrotesk-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cabinet Grotesk';
+  src: url('/fonts/CabinetGrotesk-Extrabold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* Exemplar component rules (the live versions live in src/index.css). */
+.card {
+  background: hsl(var(--surface-raised));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-card);
+}
+.btn-primary {
+  background: hsl(var(--accent));
+  color: hsl(var(--surface-dim));
+  border-radius: var(--radius-control);
+}
+.btn-primary:hover {
+  background: hsl(var(--accent-hover));
+}
+.section-label {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: hsl(var(--fg-muted));
+}
+
+/* Signature: redaction reveal. Text stays in the DOM; the bar is an overlay. */
+.redact-reveal {
+  position: relative;
+  display: inline-block;
+}
+.redact-reveal::after {
+  content: '';
+  position: absolute;
+  inset: 0.08em -0.1em;
+  background: hsl(var(--fg) / 0.92);
+  border-radius: 2px;
+  transform-origin: right;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.redact-reveal.is-revealed::after {
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .redact-reveal::after { display: none; }
+}

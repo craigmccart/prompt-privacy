@@ -1,0 +1,47 @@
+# ============================================================
+# PromptPrivacy — Supabase Keepalive
+# ============================================================
+# PURPOSE: Prevents Supabase from pausing the project on the
+#          free tier. Free projects pause after 7 days of no
+#          activity, so this runs every 3 days to keep it alive.
+#
+# SECRETS REQUIRED:
+#   SUPABASE_URL            - Your Supabase project URL
+#   SUPABASE_PUBLISHABLE_KEY - Your Supabase publishable key
+# ============================================================
+
+name: Supabase Keepalive
+
+on:
+  schedule:
+    # Runs every 3 days at 06:00 UTC (Mon, Thu, Sun)
+    - cron: '0 6 */3 * *'
+
+  # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+
+# No checkout and no GitHub API calls, so the token needs no scopes at all.
+permissions: {}
+
+jobs:
+  keepalive:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/models?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}")
+
+          echo "Supabase responded with HTTP $HTTP_STATUS"
+
+          if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
+            echo "✅ Keepalive successful"
+          else
+            echo "❌ Unexpected status: $HTTP_STATUS"
+            exit 1
+          fi

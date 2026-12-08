@@ -1,0 +1,145 @@
+# ============================================================
+# PromptPrivacy — CI
+# ============================================================
+# Runs on every push and pull request. Two independent jobs so a frontend
+# failure and a backend failure are reported separately rather than one
+# masking the other.
+#
+# The backend job exists mainly to protect the verification gates. Those rules
+# are the only thing standing between a confident model hallucination and a
+# published privacy score, and they are easy to weaken by accident during a
+# refactor. Running them here means a change that loosens them fails the build.
+# ============================================================
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push supersedes an in-flight run on the same ref.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Lint & build frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # `npm ci` installs exactly what package-lock.json pins, and fails if the
+      # lockfile and package.json have drifted apart.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # Catches type errors and broken imports that lint alone lets through.
+      - name: Build
+        run: npm run build
+
+      # The script that raises an issue when a scheduled job breaks. It only ever
+      # runs when something has already gone wrong, so test it before then.
+      - name: Test the job failure reporter
+        run: node --test .github/scripts/report-job-failure.test.cjs
+
+      # PR triage decides whether a Dependabot PR may merge itself. Every way
+      # the model can fail to answer must leave that closed.
+      - name: Test PR triage
+        run: node --test .github/scripts/pr-security-triage.test.cjs
+
+      # The Compliance Checker endpoint: Claude's reply is checked and trimmed,
+      # and every failure falls back to the static recommendations. Node runs
+      # the TypeScript directly. Outside api/ so Vercel doesn't deploy it.
+      - name: Test the recommendations endpoint
+        run: node --test test/recommendations.test.ts
+
+      # Vendor logos are files the site serves itself. This fails if the bundled
+      # data names a picture on another site, or if a file in public/logos/ is
+      # not one complete PNG or JPEG that matches its record in sources.json.
+      - name: Test the vendor logos
+        run: node --test test/vendor-logos.test.ts
+
+      # The directory's "Training policy" badge. Fails if a vendor whose
+      # providers may train on your data gets the green "No training" badge.
+      - name: Test the training badge
+        run: node --test test/training-status.test.ts
+
+      # Both themes' colour tokens against WCAG AA, read straight from
+      # src/index.css. A token change that drops text or a badge under its
+      # floor fails here, not in front of a reader.
+      - name: Check theme contrast
+        run: node scripts/check-contrast.mjs
+
+  backend:
+    name: Verification gates & schema tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      # Only what the tests need. verification.py is deliberately dependency-free
+      # so the gates can be tested without installing the whole scraper stack.
+      # Install the REAL requirements file, not a hand-picked subset.
+      #
+      # This job used to install its own short list, which meant CI could stay
+      # green while backend/requirements.txt was unresolvable. It was: pydantic
+      # was pinned to 2.11.7 while google-genai requires >=2.12.5, so a clean
+      # `pip install -r requirements.txt` failed outright and the weekly scan
+      # would have died at the install step with nothing to warn us. Resolving
+      # the actual file is the only way to catch that before Sunday does.
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt pytest
+
+      - name: Run verification gate, upsert payload, multi-document, scoring, run health, robots.txt, fetch and probe tests
+        working-directory: backend
+        run: python -m pytest test_verification.py test_upsert_payload.py test_documents.py test_scoring.py test_run_health.py test_robots.py test_fetch.py test_check_target.py test_curl_real.py -q
+
+      - name: Run evals tests
+        run: python -m pytest evals/test_run_evals.py evals/test_providers.py evals/test_compare_models.py evals/test_tuning_split.py -q
+
+      # The scanner imports these at startup; a syntax error here breaks the
+      # weekly scan silently until Sunday.
+      - name: Byte-compile backend
+        run: python -m compileall -q backend evals
+
+      # Proves the scanner can actually boot: config parsing, the Claude client,
+      # the response schema and its conversion for structured output, and every
+      # import main.py needs. Uses dummy secrets because nothing here makes a
+      # network call.
+      - name: Smoke-test scanner startup
+        working-directory: backend
+        env:
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_KEY: dummy-key-for-import-check
+          ANTHROPIC_API_KEY: dummy-key-for-import-check
+        run: |
+          python -c "
+          import main
+          cfg = main.load_config()
+          assert cfg['SCORING_MODEL'] == 'claude-opus-5-5', cfg['SCORING_MODEL']
+          main.init_model_client(cfg)
+          schema = main._response_schema()
+          assert 'assessment' in schema['required']
+          assert set(schema['\$defs']['Assessment']['required']) == set(main._REQUIRED_CRITERIA)
+          main.scoring_request(cfg['SCORING_MODEL'], 'prompt')
+          print('scanner startup OK on', cfg['SCORING_MODEL'])
+          "
